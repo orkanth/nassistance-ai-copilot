@@ -1,0 +1,12 @@
+Day	Date	Focus	Hours
+1	Dec 22	NestJS + Foundry integration	6
+2	Dec 23	Angular dashboard + AI chat	6
+3	Dec 24	Azure AI Search + RAG	6
+4	Dec 26	Banking API agent + tool calling	6
+5	Dec 28	Entra ID + API security	6
+6	Dec 29	Microsoft Presidio + Responsible AI	6
+7	Dec 30	Copilot Studio + workflow automation	6
+8	Jan 2	Agent evaluation + monitoring	6
+9	Jan 4	End-to-end integration + deployment	6
+10	Jan 5	Final demo + certifications + interviews	6
+Total			60

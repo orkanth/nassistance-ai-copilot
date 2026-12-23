@@ -1,0 +1,23 @@
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-badge">NA</div>
+    <div class="brand-text">
+      <div class="brand-title">NAssistance</div>
+      <div class="brand-subtitle">Banking Copilot (Sandbox)</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav" aria-label="Primary navigation">
+    @for (item of navItems(); track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+        class="nav-link"
+      >
+        <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</aside>

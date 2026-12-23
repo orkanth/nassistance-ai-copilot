@@ -1,0 +1,78 @@
+<section class="chat-shell">
+  <header class="chat-header">
+    <div>
+      <h1>NAssistance AI</h1>
+      <p>Foundry-backed banking copilot (synthetic sandbox data)</p>
+    </div>
+
+    <button
+      type="button"
+      class="clear-btn"
+      [disabled]="isLoading()"
+      (click)="clearChat()"
+    >
+      Clear Chat
+    </button>
+  </header>
+
+  <div class="chat-body">
+    <div class="messages-pane" aria-live="polite">
+      @for (msg of messages(); track msg.id) {
+        <article class="message" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+          @if (msg.role === 'assistant' && msg.toolsCalled?.length) {
+            <div class="tool-badges">
+              @for (tool of msg.toolsCalled; track tool) {
+                <span class="tool-badge">Called {{ tool }}</span>
+              }
+            </div>
+          }
+
+          <p class="message-text">{{ msg.content }}</p>
+
+          @if (msg.citations?.length) {
+            <div class="citations">
+              @for (cite of msg.citations; track cite.title) {
+                <span class="citation-chip">{{ cite.title }}</span>
+              }
+            </div>
+          }
+
+          <span class="timestamp">{{ msg.timestamp }}</span>
+        </article>
+      }
+
+      @if (isLoading()) {
+        <div class="message assistant loading">Thinking…</div>
+      }
+
+      @if (errorMessage()) {
+        <div class="error-banner" role="alert">{{ errorMessage() }}</div>
+      }
+    </div>
+
+    <aside class="prompts-pane">
+      <h2>Suggested Prompts</h2>
+      @for (prompt of suggestedPrompts; track prompt) {
+        <button
+          type="button"
+          class="prompt-btn"
+          [disabled]="isLoading()"
+          (click)="sendPrompt(prompt)"
+        >
+          {{ prompt }}
+        </button>
+      }
+    </aside>
+  </div>
+
+  <form class="composer" (ngSubmit)="sendPrompt()">
+    <input
+      type="text"
+      name="draft"
+      [(ngModel)]="draft"
+      placeholder="Ask a banking question..."
+      [disabled]="isLoading()"
+    />
+    <button type="submit" [disabled]="isLoading() || !draft.trim()">Send</button>
+  </form>
+</section>

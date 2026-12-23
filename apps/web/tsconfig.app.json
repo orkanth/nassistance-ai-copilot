@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@nedassist/web/*": ["src/app/*"],
+      "@nedassist/web/core/*": ["src/app/core/*"],
+      "@nedassist/web/layout/*": ["src/app/layout/*"],
+      "@nedassist/web/features/*": ["src/app/features/*"],
+      "@nedassist/web/shared/*": ["src/app/shared/*"],
+      "@nedassist/web/environments/*": ["src/environments/*"]
+    },
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+}

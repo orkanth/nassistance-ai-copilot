@@ -1,0 +1,124 @@
+<section class="dashboard-layout">
+  <div class="dashboard-main">
+    <div class="hero-banner">
+      <div>
+        <h1>Good Evening, {{ userName() }}</h1>
+        <p>Your banking overview and NAssistance AI highlights (synthetic data).</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      @for (kpi of kpis(); track kpi.label) {
+        <article class="card kpi-card">
+          <span class="kpi-label">{{ kpi.label }}</span>
+          <strong class="kpi-value">{{ kpi.value }}</strong>
+          <span class="kpi-delta" [class.positive]="kpi.positive" [class.negative]="!kpi.positive">
+            {{ kpi.delta }}
+          </span>
+        </article>
+      }
+    </div>
+
+    <div class="content-grid">
+      <article class="card">
+        <div class="card-header">
+          <h2>Spending by Category</h2>
+          <span class="card-meta">R 8,450 Total</span>
+        </div>
+
+        <div class="donut-layout">
+          <div class="donut" [style.background]="donutGradient()">
+            <div class="donut-hole">
+              <span>R 8,450</span>
+              <small>Total</small>
+            </div>
+          </div>
+
+          <ul class="legend">
+            @for (cat of categories(); track cat.name) {
+              <li>
+                <span class="dot" [style.background-color]="cat.color"></span>
+                <span class="legend-name">{{ cat.name }}</span>
+                <span class="legend-pct">{{ cat.percent }}%</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Recent Transactions</h2>
+          <a routerLink="/transactions" class="view-all">View All</a>
+        </div>
+
+        <div class="tx-list">
+          @for (tx of recentTransactions(); track tx.id) {
+            <div class="tx-row">
+              <div class="tx-date">{{ tx.date }}</div>
+              <div class="tx-info">
+                <div class="tx-desc">{{ tx.description }}</div>
+                <div class="tx-cat">{{ tx.category }}</div>
+              </div>
+              <div class="tx-amount" [class.credit]="tx.amount > 0">
+                {{ formatZar(tx.amount) }}
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- Right-side embedded Chatbot -->
+  <aside class="card chat-widget" aria-label="NAssistance AI quick chat">
+    <header class="widget-header">
+      <div class="widget-brand">
+        <span class="widget-avatar">NA</span>
+        <div>
+          <h2>NAssistance AI</h2>
+          <small>Powered by Foundry</small>
+        </div>
+      </div>
+      <button type="button" class="expand-btn" (click)="openFullAssistant()">Expand</button>
+    </header>
+
+    <div class="widget-messages" aria-live="polite">
+      @for (msg of chatMessages(); track msg.id) {
+        <div class="widget-msg" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+          @if (msg.toolsCalled?.length) {
+            <div class="widget-tools">
+              @for (tool of msg.toolsCalled; track tool) {
+                <span>Called {{ tool }}</span>
+              }
+            </div>
+          }
+          <p>{{ msg.content }}</p>
+        </div>
+      }
+
+      @if (isChatLoading()) {
+        <div class="widget-msg assistant">Thinking…</div>
+      }
+    </div>
+
+    <div class="widget-prompts">
+      @for (prompt of quickPrompts; track prompt) {
+        <button type="button" class="prompt-chip" [disabled]="isChatLoading()" (click)="sendChat(prompt)">
+          {{ prompt }}
+        </button>
+      }
+    </div>
+
+    <form class="widget-composer" (ngSubmit)="sendChat()">
+      <input
+        type="text"
+        name="chatDraft"
+        [(ngModel)]="chatDraft"
+        placeholder="Ask NAssistance anything..."
+        [disabled]="isChatLoading()"
+      />
+      <button type="submit" [disabled]="isChatLoading() || !chatDraft.trim()">Send</button>
+    </form>
+  </aside>
+</section>

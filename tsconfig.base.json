@@ -1,0 +1,32 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "bundler",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "es2022",
+    "module": "esnext",
+    "lib": ["es2020", "dom"],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "baseUrl": ".",
+    "paths": {
+      "@nedassist/web/*": ["apps/web/src/app/*"],
+      "@nedassist/web/core/*": ["apps/web/src/app/core/*"],
+      "@nedassist/web/layout/*": ["apps/web/src/app/layout/*"],
+      "@nedassist/web/features/*": ["apps/web/src/app/features/*"],
+      "@nedassist/web/shared/*": ["apps/web/src/app/shared/*"],
+      "@nedassist/web/environments/*": ["apps/web/src/environments/*"]
+    }
+  },
+  "exclude": ["node_modules", "tmp", "dist"]
+}

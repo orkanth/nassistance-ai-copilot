@@ -1,0 +1,133 @@
+<section class="kc-page">
+  <header class="page-header">
+    <div>
+      <h1>Knowledge Center</h1>
+      <p>Search synthetic banking policies, guides, and FAQs powered by RAG.</p>
+    </div>
+  </header>
+
+  <form class="search-card" (ngSubmit)="search()">
+    <input
+      type="search"
+      name="ragQuery"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      placeholder="Ask about home loans, savings rates, or policies..."
+      class="search-input"
+    />
+    <button type="submit" class="search-btn" [disabled]="isSearching() || !query().trim()">
+      {{ isSearching() ? 'Searching...' : 'Search' }}
+    </button>
+  </form>
+
+  <div class="quick-queries">
+    @for (item of quickQueries; track item) {
+      <button type="button" class="quick-chip" (click)="search(item)">
+        {{ item }}
+      </button>
+    }
+  </div>
+
+  <div class="kc-layout" [class.with-drawer]="selectedSource()">
+    <div class="card result-card">
+      <div class="tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [class.active]="activeTab() === 'answer'"
+          [attr.aria-selected]="activeTab() === 'answer'"
+          (click)="activeTab.set('answer')"
+        >
+          AI Answer
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [class.active]="activeTab() === 'sources'"
+          [attr.aria-selected]="activeTab() === 'sources'"
+          (click)="activeTab.set('sources')"
+        >
+          Sources ({{ sourceCount() }})
+        </button>
+      </div>
+
+      @if (activeTab() === 'answer') {
+        <div class="answer-pane">
+          <div class="answer-query">{{ result().query }}</div>
+
+          <ul class="answer-list">
+            @for (point of result().answerBullets; track point) {
+              <li>{{ point }}</li>
+            }
+          </ul>
+
+          <p class="answer-disclaimer">{{ result().disclaimer }}</p>
+
+          <div class="sources-row">
+            <span class="sources-label">Sources:</span>
+            @for (src of result().sources; track src.id) {
+              <button
+                type="button"
+                class="source-chip"
+                [class.active]="selectedSource()?.id === src.id"
+                (click)="openSource(src)"
+              >
+                {{ src.title }}
+                <span class="chip-icon" aria-hidden="true">↗</span>
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="sources-list">
+          @for (src of result().sources; track src.id) {
+            <button
+              type="button"
+              class="source-card"
+              [class.active]="selectedSource()?.id === src.id"
+              (click)="openSource(src)"
+            >
+              <div class="source-card-top">
+                <strong>{{ src.title }}</strong>
+                <span class="match-pill">{{ formatScore(src.relevanceScore) }}</span>
+              </div>
+              <div class="source-meta">{{ src.category }} · {{ src.section }}</div>
+              <p class="source-snippet">{{ src.snippet }}</p>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (selectedSource(); as src) {
+      <aside class="card drawer" aria-label="Source snippet preview">
+        <div class="drawer-header">
+          <div>
+            <h2>{{ src.title }}</h2>
+            <p class="drawer-meta">{{ src.category }} · Updated {{ src.updatedAt }}</p>
+          </div>
+          <button type="button" class="close-btn" aria-label="Close preview" (click)="closeSource()">
+            ✕
+          </button>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-label">Matched Section</span>
+          <div class="drawer-value">{{ src.section }}</div>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-label">Relevance Score</span>
+          <span class="match-pill">{{ formatScore(src.relevanceScore) }}</span>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-label">Retrieved Chunk</span>
+          <blockquote class="snippet-box">{{ src.snippet }}</blockquote>
+        </div>
+      </aside>
+    }
+  </div>
+</section>

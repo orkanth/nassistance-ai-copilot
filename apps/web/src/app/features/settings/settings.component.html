@@ -1,0 +1,182 @@
+<section class="settings-page">
+  <header class="page-header">
+    <div>
+      <h1>Settings</h1>
+      <p>Manage your profile, preferences, theme, and security configuration.</p>
+    </div>
+  </header>
+
+  @if (savedNotice()) {
+    <div class="notice-banner" role="status">{{ savedNotice() }}</div>
+  }
+
+  <div class="settings-layout">
+    <nav class="card settings-nav" aria-label="Settings sections">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          class="settings-tab"
+          [class.active]="activeTab() === tab.id"
+          (click)="setTab(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+
+    <div class="card settings-panel">
+      @switch (activeTab()) {
+        @case ('profile') {
+          <h2>Profile Details</h2>
+          <div class="profile-header">
+            <div class="avatar">RK</div>
+            <div>
+              <div class="profile-name">{{ displayName() }}</div>
+              <div class="profile-email">{{ email() }}</div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Display Name</span>
+              <input
+                type="text"
+                [ngModel]="displayName()"
+                (ngModelChange)="displayName.set($event)"
+              />
+            </label>
+
+            <label class="field">
+              <span>Email Address</span>
+              <input
+                type="email"
+                [ngModel]="email()"
+                (ngModelChange)="email.set($event)"
+              />
+            </label>
+
+            <label class="field">
+              <span>Role</span>
+              <input type="text" [value]="role()" readonly />
+            </label>
+
+            <label class="field">
+              <span>Enabled Since</span>
+              <input type="text" [value]="memberSince()" readonly />
+            </label>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="primary-btn" (click)="savePreferences()">
+              Save Profile
+            </button>
+          </div>
+        }
+
+        @case ('security') {
+          <h2>Security & Identity</h2>
+          <div class="info-list">
+            <div class="info-row">
+              <div>
+                <div class="row-title">Authentication Provider</div>
+                <div class="row-desc">Single-page app OAuth 2.0 / OIDC integration planned for Day 5.</div>
+              </div>
+              <span class="badge">{{ authProvider() }}</span>
+            </div>
+
+            <div class="info-row">
+              <div>
+                <div class="row-title">PII Masking (Presidio)</div>
+                <div class="row-desc">Masks sensitive IDs and account numbers before sending prompts to AI.</div>
+              </div>
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  [ngModel]="piiMaskingEnabled()"
+                  (ngModelChange)="piiMaskingEnabled.set($event)"
+                />
+                <span>{{ piiMaskingEnabled() ? 'Enabled' : 'Disabled' }}</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="primary-btn" (click)="savePreferences()">
+              Save Security Settings
+            </button>
+          </div>
+        }
+
+        @case ('preferences') {
+          <h2>Display & Preferences</h2>
+          <div class="form-grid">
+            <label class="field">
+              <span>Theme</span>
+              <select [ngModel]="theme()" (ngModelChange)="applyTheme($event)">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="system">System Default</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Display Currency</span>
+              <input type="text" [value]="currency()" readonly />
+            </label>
+          </div>
+
+          <div class="info-list">
+            <div class="info-row">
+              <div>
+                <div class="row-title">Show AI Tool Call Badges</div>
+                <div class="row-desc">Display which banking tools the Foundry agent invoked on each reply.</div>
+              </div>
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  [ngModel]="aiToolBadges()"
+                  (ngModelChange)="aiToolBadges.set($event)"
+                />
+                <span>{{ aiToolBadges() ? 'On' : 'Off' }}</span>
+              </label>
+            </div>
+
+            <div class="info-row">
+              <div>
+                <div class="row-title">Email Alerts</div>
+                <div class="row-desc">Receive synthetic spending digest notifications (demo toggle).</div>
+              </div>
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  [ngModel]="emailNotifications()"
+                  (ngModelChange)="emailNotifications.set($event)"
+                />
+                <span>{{ emailNotifications() ? 'On' : 'Off' }}</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="primary-btn" (click)="savePreferences()">
+              Save Preferences
+            </button>
+          </div>
+        }
+
+        @case ('about') {
+          <h2>About NAssistance AI</h2>
+          <p class="about-text">
+            Independent architectural prototype built with Nx, Angular 22, NestJS 11, and Azure AI
+            Foundry to demonstrate agentic banking workflows, RAG citations, and Responsible AI
+            guardrails.
+          </p>
+          <p class="about-text">
+            <strong>Disclaimer:</strong> All balances, transactions, and policy excerpts are 100%
+            synthetic. Not affiliated with or endorsed by Nedbank Limited.
+          </p>
+        }
+      }
+    </div>
+  </div>
+</section>

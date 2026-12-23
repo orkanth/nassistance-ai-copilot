@@ -1,0 +1,16 @@
+<header class="app-header">
+  <form class="header-search-form" (ngSubmit)="onSubmit()">
+    <input
+      type="search"
+      name="quickAsk"
+      [(ngModel)]="query"
+      placeholder="Search or ask NAssistance..."
+      class="header-search-input"
+    />
+  </form>
+
+  <div class="header-user">
+    <span class="user-avatar">RK</span>
+    <span class="user-name">Ravikanth K</span>
+  </div>
+</header>

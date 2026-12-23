@@ -1,0 +1,15 @@
+<div class="app-shell">
+  <app-sidebar />
+
+  <div class="app-main">
+    <app-header (quickAsk)="handleQuickAsk($event)" />
+
+    <main class="app-content">
+      <router-outlet />
+    </main>
+
+    <footer class="app-footer">
+      Portfolio Demo — 100% synthetic data. Not affiliated with or endorsed by Nedbank Limited.
+    </footer>
+  </div>
+</div>

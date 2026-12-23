@@ -1,0 +1,82 @@
+<section class="accounts-page">
+  <header class="page-header">
+    <div>
+      <h1>My Accounts</h1>
+      <p>Your linked synthetic banking accounts and available balances.</p>
+    </div>
+
+    <button type="button" class="ai-btn" (click)="askAiAboutAccounts()">
+      Ask AI About Accounts
+    </button>
+  </header>
+
+  @if (actionNotice()) {
+    <div class="notice-banner" role="status">
+      {{ actionNotice() }}
+    </div>
+  }
+
+  <div class="accounts-grid">
+    <div class="accounts-list">
+      @for (acc of accounts(); track acc.id) {
+        <button
+          type="button"
+          class="account-card"
+          [class.selected]="acc.id === selectedAccountId()"
+          (click)="selectAccount(acc.id)"
+        >
+          <div class="account-top">
+            <div class="account-icon" aria-hidden="true">
+              {{ acc.type === 'Current' ? '🏦' : '🐷' }}
+            </div>
+            <div class="account-meta">
+              <div class="account-name">{{ acc.name }}</div>
+              <div class="account-number">{{ acc.maskedNumber }} · {{ acc.interestRate }}</div>
+            </div>
+            <span class="status-pill">{{ acc.status }}</span>
+          </div>
+
+          <div class="account-balance">
+            <span class="balance-label">Available Balance</span>
+            <strong class="balance-value">{{ formatZar(acc.balance) }}</strong>
+          </div>
+        </button>
+      }
+    </div>
+
+    <aside class="side-panels">
+      <article class="card">
+        <h2>Account Overview</h2>
+        <dl class="overview-rows">
+          <div>
+            <dt>Total Balance</dt>
+            <dd>{{ formatZar(totalBalance()) }}</dd>
+          </div>
+          <div>
+            <dt>Total Accounts</dt>
+            <dd>{{ accounts().length }}</dd>
+          </div>
+          <div>
+            <dt>Account Types</dt>
+            <dd>{{ accountTypesSummary() }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h2>Quick Actions</h2>
+        <div class="actions-stack">
+          <button type="button" class="action-btn" (click)="triggerQuickAction('Transfer Funds')">
+            Transfer Funds
+          </button>
+          <button type="button" class="action-btn" (click)="triggerQuickAction('Pay a Bill')">
+            Pay a Bill
+          </button>
+          <button type="button" class="action-btn" (click)="triggerQuickAction('Account Statement')">
+            Account Statement
+          </button>
+        </div>
+      </article>
+    </aside>
+  </div>
+</section>

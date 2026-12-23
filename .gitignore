@@ -1,12 +1,19 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# Dependencies & Nx
+node_modules/
+dist/
+tmp/
+out-tsc/
+.angular/
+.nx/cache/
+.nx/workspace-data/
+.nx/migrate-runs/
 
-# compiled output
-dist
-tmp
-out-tsc
-
-# dependencies
-node_modules
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 
 # IDEs and editors
 /.idea
@@ -17,14 +24,17 @@ node_modules
 .settings/
 *.sublime-workspace
 
-# IDE - VSCode
+# VS Code
 .vscode/*
-!.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# misc
+# AI / local tooling
+.claude/worktrees
+.claude/settings.local.json
+
+# Misc
 /.sass-cache
 /connect.lock
 /coverage
@@ -33,13 +43,8 @@ npm-debug.log
 yarn-error.log
 testem.log
 /typings
+__screenshots__/
 
-# System Files
+# OS files
 .DS_Store
 Thumbs.db
-
-.nx/cache
-.nx/workspace-data
-.nx/migrate-runs
-.claude/worktrees
-.claude/settings.local.json
