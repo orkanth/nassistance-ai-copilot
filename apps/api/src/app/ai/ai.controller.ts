@@ -1,8 +1,4 @@
-import {
-  Body,
-  Controller,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Headers, Post } from '@nestjs/common';
 
 import { AiService } from './ai.service';
 
@@ -11,7 +7,10 @@ export class AiController {
   constructor(private readonly aiService: AiService) {}
 
   @Post('chat')
-  async chat(@Body('message') message: string) {
-    return this.aiService.chat(message);
+  chat(
+    @Body() body: { message: string },
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.aiService.chat(body.message, correlationId ?? 'none');
   }
 }

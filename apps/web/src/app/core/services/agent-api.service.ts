@@ -7,16 +7,30 @@ export interface AgentChatRequest {
   threadId?: string;
 }
 
+export interface AgentCitation {
+  id?: string;
+  title: string;
+  section?: string;
+  snippet?: string;
+  score?: number;
+}
+
 export interface AgentApiResponse {
   answer: string;
   threadId?: string;
   toolsCalled?: string[];
+  citations?: AgentCitation[];
+  piiMasked?: boolean;
+  guardrailTriggered?: boolean;
 }
 
 export interface AgentChatResponse {
   reply: string;
   threadId?: string;
   toolsCalled: string[];
+  citations: AgentCitation[];
+  piiMasked: boolean;
+  guardrailTriggered: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +44,9 @@ export class AgentApiService {
         reply: res.answer,
         threadId: res.threadId,
         toolsCalled: res.toolsCalled ?? [],
+        citations: res.citations ?? [],
+        piiMasked: res.piiMasked ?? false,
+        guardrailTriggered: res.guardrailTriggered ?? false,
       }))
     );
   }

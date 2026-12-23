@@ -14,9 +14,12 @@ export interface NavItem {
 }
 
 export interface AgentCitation {
+  id?: string;
   title: string;
-  sourceUrl?: string;
+  section?: string;
   snippet?: string;
+  sourceUrl?: string;
+  score?: number;
 }
 
 export interface AgentChatRequest {

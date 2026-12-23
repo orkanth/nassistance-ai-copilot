@@ -14,6 +14,6 @@
     },
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "../api/src/app/ai/services/guardrails.service.ts", "../api/src/app/ai/services/pii-masking.service.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
 }

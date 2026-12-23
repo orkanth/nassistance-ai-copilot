@@ -19,6 +19,8 @@ interface ChatMessage {
   timestamp: string;
   toolsCalled?: string[];
   citations?: AgentCitation[];
+  piiMasked?: boolean;
+  guardrailTriggered?: boolean;
 }
 
 @Component({
@@ -54,7 +56,7 @@ export class AiAssistantComponent implements OnInit {
     'Explain how savings vs. current accounts differ',
     'Identify any unusual subscription charges',
   ];
-
+readonly selectedCitation = signal<AgentCitation | null>(null);
   draft = '';
 
   ngOnInit(): void {
@@ -103,6 +105,8 @@ export class AiAssistantComponent implements OnInit {
               timestamp: this.formatTime(),
               toolsCalled: res.toolsCalled,
               citations: res.citations,
+              piiMasked: res.piiMasked,
+              guardrailTriggered: res.guardrailTriggered,
             },
           ]);
           this.isLoading.set(false);
@@ -117,6 +121,7 @@ export class AiAssistantComponent implements OnInit {
   clearChat(): void {
     this.threadId.set(undefined);
     this.errorMessage.set(null);
+    this.selectedCitation.set(null);
     this.messages.set([
       {
         id: crypto.randomUUID(),
@@ -129,5 +134,12 @@ export class AiAssistantComponent implements OnInit {
 
   private formatTime(): string {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  openCitation(citation: AgentCitation): void {
+    this.selectedCitation.set(citation);
+  }
+
+  closeCitation(): void {
+    this.selectedCitation.set(null);
   }
 }

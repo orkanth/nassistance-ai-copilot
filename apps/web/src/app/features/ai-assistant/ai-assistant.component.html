@@ -18,8 +18,12 @@
   <div class="chat-body">
     <div class="messages-pane" aria-live="polite">
       @for (msg of messages(); track msg.id) {
-        <article class="message" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
-          @if (msg.role === 'assistant' && msg.toolsCalled?.length) {
+        <article
+          class="message"
+          [class.user]="msg.role === 'user'"
+          [class.assistant]="msg.role === 'assistant'"
+        >
+          @if (msg.role === "assistant" && msg.toolsCalled?.length) {
             <div class="tool-badges">
               @for (tool of msg.toolsCalled; track tool) {
                 <span class="tool-badge">Called {{ tool }}</span>
@@ -29,10 +33,26 @@
 
           <p class="message-text">{{ msg.content }}</p>
 
-          @if (msg.citations?.length) {
-            <div class="citations">
-              @for (cite of msg.citations; track cite.title) {
-                <span class="citation-chip">{{ cite.title }}</span>
+          @if (msg.role === "assistant" && msg.piiMasked) {
+            <span class="safety-badge">PII Masked</span>
+          }
+
+          @if (msg.role === "assistant" && msg.guardrailTriggered) {
+            <span class="safety-badge guardrail">Guardrail Triggered</span>
+          }
+
+          @if (msg.role === "assistant" && msg.citations?.length) {
+            <div class="citation-chips" role="list" aria-label="Sources">
+              @for (cit of msg.citations; track cit?.id ?? i; let i = $index) {
+                <button
+                  type="button"
+                  class="citation-chip"
+                  role="listitem"
+                  (click)="openCitation(cit)"
+                >
+                  <span class="chip-index">[{{ i + 1 }}]</span>
+                  <span class="chip-title">{{ cit.title }}</span>
+                </button>
               }
             </div>
           }
@@ -49,6 +69,35 @@
         <div class="error-banner" role="alert">{{ errorMessage() }}</div>
       }
     </div>
+
+    @if (selectedCitation(); as cit) {
+      <aside class="citation-drawer" aria-label="Citation details">
+        <div class="drawer-header">
+          <h4>{{ cit.title }}</h4>
+          <button
+            type="button"
+            (click)="closeCitation()"
+            aria-label="Close source preview"
+          >
+            ✕
+          </button>
+        </div>
+
+        @if (cit?.section) {
+          <p class="drawer-section">Section: {{ cit?.section }}</p>
+        }
+
+        @if (cit.snippet) {
+          <blockquote class="drawer-snippet">{{ cit.snippet }}</blockquote>
+        }
+
+        @if (cit.sourceUrl) {
+          <a [href]="cit.sourceUrl" target="_blank" rel="noopener noreferrer">
+            Open source document
+          </a>
+        }
+      </aside>
+    }
 
     <aside class="prompts-pane">
       <h2>Suggested Prompts</h2>
@@ -73,6 +122,8 @@
       placeholder="Ask a banking question..."
       [disabled]="isLoading()"
     />
-    <button type="submit" [disabled]="isLoading() || !draft.trim()">Send</button>
+    <button type="submit" [disabled]="isLoading() || !draft.trim()">
+      Send
+    </button>
   </form>
 </section>
