@@ -10,6 +10,33 @@ import { PiiMaskingService } from "./services/pii-masking.service";
 import { GuardrailsService } from "./services/guardrails.service";
 import { AiCitation } from "./models/ai-chat.model";
 
+interface ResponsesAnnotation {
+  type?: string;
+  title?: string;
+  filename?: string;
+  section?: string;
+  quote?: string;
+  url?: string;
+  text?: string;
+  file_id?: string;
+  url_citation?: {
+    title?: string;
+    url?: string;
+  };
+}
+
+interface ResponsesOutputItem {
+  type?: string;
+  name?: string;
+  tool_name?: string;
+  server_label?: string;
+  content?: Array<{
+    type?: string;
+    text?: string;
+    annotations?: ResponsesAnnotation[];
+  }>;
+}
+
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
@@ -76,41 +103,20 @@ export class AiService {
 
       const rawAnswer =
         response.output_text ?? "No text response received from the agent.";
+      const cleanedAnswer = this.cleanCitationArtifacts(rawAnswer);
 
       // 5. Outbound guardrail (FAIS disclaimer)
-      const safeAnswer = this.guardrails.applyOutbound(rawAnswer);
+      const safeAnswer = this.guardrails.applyOutbound(cleanedAnswer);
       const citations = this.extractCitations(response);
+      const toolsCalled = this.extractToolsCalled(response);
 
-      const lowerMsg = pii.maskedText.toLowerCase();
-      const mockCitations =
-        lowerMsg.includes("home loan") ||
-        lowerMsg.includes("savings") ||
-        lowerMsg.includes("policy")
-          ? [
-              {
-                id: "cit-mock-1",
-                title: "NedAssist-Account-Policy-2026.pdf",
-                section: "Section 3.2 - Eligibility & Verification",
-                snippet:
-                  "Customers without a South African ID may submit a valid passport along with proof of residential address (not older than 3 months) to open an eligible account.",
-                sourceUrl: "https://example.com/policies/account-policy-2026",
-              },
-              {
-                id: "cit-mock-2",
-                title: "FAIS-Disclosure-Guide.pdf",
-                section: "Section 1.1 - General Information",
-                snippet:
-                  "General product comparisons and illustrative calculations are provided for informational purposes only and do not constitute licensed financial advice.",
-              },
-            ]
-          : [];
       return {
         answer: safeAnswer,
         piiMasked: pii.redactionCount > 0,
         redactedTypes: pii.detectedTypes,
         guardrailTriggered: false,
-        citations: mockCitations,
-        toolsCalled: [],
+        citations,
+        toolsCalled,
       };
     } catch (error) {
       this.logger.error(
@@ -123,39 +129,90 @@ export class AiService {
       );
     }
   }
+
+  private cleanCitationArtifacts(text: string): string {
+    return text
+      .replace(/【[^】]*†[^】]*】/g, "")
+      .replace(/\s+([.,;:!?])/g, "$1")
+      .trim();
+  }
+
   private extractCitations(response: unknown): AiCitation[] {
-    const output = (
-      response as {
-        output?: Array<{
-          content?: Array<{ annotations?: Array<Record<string, unknown>> }>;
-        }>;
-      }
-    )?.output;
+    const output = (response as { output?: ResponsesOutputItem[] })?.output;
     if (!Array.isArray(output)) return [];
 
     const citations: AiCitation[] = [];
-    let index = 1;
+    const seen = new Set<string>();
 
     for (const item of output) {
       for (const part of item.content ?? []) {
         for (const ann of part.annotations ?? []) {
-          const title = String(
-            ann["title"] ?? ann["filename"] ?? `Source ${index}`,
-          );
+          const sourceUrl =
+            typeof ann.url === "string"
+              ? ann.url
+              : typeof ann.url_citation?.url === "string"
+                ? ann.url_citation.url
+                : undefined;
+
+          const rawTitle =
+            ann.title ??
+            ann.url_citation?.title ??
+            ann.filename ??
+            this.deriveTitleFromUrl(sourceUrl) ??
+            `Source ${citations.length + 1}`;
+
+          const title = String(rawTitle);
+          const section =
+            typeof ann.section === "string" ? ann.section : undefined;
+          const snippet =
+            typeof ann.quote === "string"
+              ? ann.quote
+              : typeof ann.text === "string"
+                ? ann.text
+                : undefined;
+
+          const dedupeKey = `${sourceUrl ?? ""}|${title}|${section ?? ""}`;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
           citations.push({
-            id: `cit-${index}`,
+            id: `cit-${citations.length + 1}`,
             title,
-            section:
-              typeof ann["section"] === "string" ? ann["section"] : undefined,
-            snippet:
-              typeof ann["quote"] === "string" ? ann["quote"] : undefined,
-            sourceUrl: typeof ann["url"] === "string" ? ann["url"] : undefined,
+            section,
+            snippet,
+            sourceUrl,
           });
-          index++;
         }
       }
     }
 
     return citations;
+  }
+
+  private extractToolsCalled(response: unknown): string[] {
+    const output = (response as { output?: ResponsesOutputItem[] })?.output;
+    if (!Array.isArray(output)) return [];
+
+    const tools = new Set<string>();
+    for (const item of output) {
+      if (item.type && item.type !== "message") {
+        const label =
+          item.name ?? item.tool_name ?? item.server_label ?? item.type;
+        tools.add(label);
+      }
+    }
+
+    return Array.from(tools);
+  }
+
+  private deriveTitleFromUrl(url?: string): string | undefined {
+    if (!url) return undefined;
+    try {
+      const pathname = new URL(url).pathname;
+      const segment = pathname.split("/").filter(Boolean).pop();
+      return segment ? decodeURIComponent(segment) : undefined;
+    } catch {
+      return undefined;
+    }
   }
 }

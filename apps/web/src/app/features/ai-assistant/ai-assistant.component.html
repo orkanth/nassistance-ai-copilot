@@ -16,7 +16,7 @@
   </header>
 
   <div class="chat-body">
-    <div class="messages-pane" aria-live="polite">
+    <section class="messages-pane">
       @for (msg of messages(); track msg.id) {
         <article
           class="message"
@@ -68,7 +68,7 @@
       @if (errorMessage()) {
         <div class="error-banner" role="alert">{{ errorMessage() }}</div>
       }
-    </div>
+    </section>
 
     @if (selectedCitation(); as cit) {
       <aside class="citation-drawer" aria-label="Citation details">
@@ -97,21 +97,21 @@
           </a>
         }
       </aside>
+    } @else {
+      <aside class="prompts-pane">
+        <h2>Suggested Prompts</h2>
+        @for (prompt of suggestedPrompts; track prompt) {
+          <button
+            type="button"
+            class="prompt-btn"
+            [disabled]="isLoading()"
+            (click)="sendPrompt(prompt)"
+          >
+            {{ prompt }}
+          </button>
+        }
+      </aside>
     }
-
-    <aside class="prompts-pane">
-      <h2>Suggested Prompts</h2>
-      @for (prompt of suggestedPrompts; track prompt) {
-        <button
-          type="button"
-          class="prompt-btn"
-          [disabled]="isLoading()"
-          (click)="sendPrompt(prompt)"
-        >
-          {{ prompt }}
-        </button>
-      }
-    </aside>
   </div>
 
   <form class="composer" (ngSubmit)="sendPrompt()">

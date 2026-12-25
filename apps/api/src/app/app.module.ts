@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AiModule } from './ai/ai.module';
+import { BlobDocumentService } from './blob-document/blob-document.service';
+import { KnowledgeDocumentsController } from './knowledge-documents/knowledge-documents.controller';
  
 @Module({
   imports: [
@@ -13,7 +15,7 @@ import { AiModule } from './ai/ai.module';
     AiModule,
   ],
 
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [AppController, KnowledgeDocumentsController],
+  providers: [AppService, BlobDocumentService],
 })
 export class AppModule {}
