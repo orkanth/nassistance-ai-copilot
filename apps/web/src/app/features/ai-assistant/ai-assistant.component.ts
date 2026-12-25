@@ -1,16 +1,24 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AgentApiService } from '../../core/services/agent-api.service';
 import { AgentCitation } from '../../shared/models/banking.models';
+import {
+  AssistantCitation,
+  buildDocumentStreamUrl,
+  normalizeCitation,
+} from '@nedassist/web/shared/models/citation-url.util';
 
 interface ChatMessage {
   id: string;
@@ -18,7 +26,7 @@ interface ChatMessage {
   content: string;
   timestamp: string;
   toolsCalled?: string[];
-  citations?: AgentCitation[];
+  citations?: AssistantCitation[];
   piiMasked?: boolean;
   guardrailTriggered?: boolean;
 }
@@ -56,7 +64,22 @@ export class AiAssistantComponent implements OnInit {
     'Explain how savings vs. current accounts differ',
     'Identify any unusual subscription charges',
   ];
-readonly selectedCitation = signal<AgentCitation | null>(null);
+
+  readonly selectedCitation = signal<AssistantCitation | null>(null);
+
+  readonly selectedCitationUrl = computed(() => {
+    const cit = this.selectedCitation();
+    if (!cit) return null;
+    if (cit.viewUrl) return cit.viewUrl;
+
+    const candidate = cit.title || cit.sourceUrl || '';
+    const filename = this.extractPdfFilename(candidate);
+    return filename ? buildDocumentStreamUrl(filename) : cit.sourceUrl ?? null;
+  });
+
+  private readonly messagesContainer =
+    viewChild<ElementRef<HTMLElement>>('messagesContainer');
+
   draft = '';
 
   ngOnInit(): void {
@@ -80,6 +103,7 @@ readonly selectedCitation = signal<AgentCitation | null>(null);
         timestamp: this.formatTime(),
       },
     ]);
+    this.scrollToBottom();
 
     if (!text) {
       this.draft = '';
@@ -96,6 +120,10 @@ readonly selectedCitation = signal<AgentCitation | null>(null);
       .subscribe({
         next: (res) => {
           this.threadId.set(res.threadId);
+          const normalizedCitations = (res.citations ?? []).map((c, idx) =>
+            normalizeCitation(c as AgentCitation, idx),
+          );
+
           this.messages.update((list) => [
             ...list,
             {
@@ -104,16 +132,20 @@ readonly selectedCitation = signal<AgentCitation | null>(null);
               content: res.reply,
               timestamp: this.formatTime(),
               toolsCalled: res.toolsCalled,
-              citations: res.citations,
+              citations: normalizedCitations,
               piiMasked: res.piiMasked,
               guardrailTriggered: res.guardrailTriggered,
             },
           ]);
           this.isLoading.set(false);
+          this.scrollToBottom();
         },
         error: (err: Error) => {
-          this.errorMessage.set(err.message || 'Unable to reach the Foundry agent.');
+          this.errorMessage.set(
+            err.message || 'Unable to reach the Foundry agent.',
+          );
           this.isLoading.set(false);
+          this.scrollToBottom();
         },
       });
   }
@@ -126,20 +158,53 @@ readonly selectedCitation = signal<AgentCitation | null>(null);
       {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: 'Conversation cleared. Start a new thread whenever you are ready.',
+        content:
+          'Conversation cleared. Start a new thread whenever you are ready.',
         timestamp: this.formatTime(),
       },
     ]);
+    this.scrollToBottom();
   }
 
-  private formatTime(): string {
-    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-  openCitation(citation: AgentCitation): void {
-    this.selectedCitation.set(citation);
+  openCitation(citation: AssistantCitation): void {
+    const current = this.selectedCitation();
+    this.selectedCitation.set(current?.id === citation.id ? null : citation);
   }
 
   closeCitation(): void {
     this.selectedCitation.set(null);
+  }
+
+  private extractPdfFilename(value: string): string | null {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+
+    try {
+      if (/^https?:\/\//i.test(trimmed)) {
+        const last = new URL(trimmed).pathname.split('/').filter(Boolean).pop();
+        const decoded = last ? decodeURIComponent(last) : '';
+        return decoded.toLowerCase().endsWith('.pdf') ? decoded : null;
+      }
+    } catch {
+      // Fall through to plain filename check
+    }
+
+    const decoded = decodeURIComponent(trimmed);
+    return decoded.toLowerCase().endsWith('.pdf') ? decoded : null;
+  }
+
+  private formatTime(): string {
+    return new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  protected scrollToBottom(): void {
+    const el = this.messagesContainer()?.nativeElement;
+    if (!el) return;
+    queueMicrotask(() => {
+      el.scrollTop = el.scrollHeight;
+    });
   }
 }

@@ -15,22 +15,15 @@
     </button>
   </header>
 
-  <div class="chat-body">
-    <section class="messages-pane">
+  <div class="chat-body" [class.has-drawer]="!!selectedCitation()">
+    <section #messagesContainer class="messages-pane">
       @for (msg of messages(); track msg.id) {
         <article
           class="message"
           [class.user]="msg.role === 'user'"
           [class.assistant]="msg.role === 'assistant'"
         >
-          @if (msg.role === "assistant" && msg.toolsCalled?.length) {
-            <div class="tool-badges">
-              @for (tool of msg.toolsCalled; track tool) {
-                <span class="tool-badge">Called {{ tool }}</span>
-              }
-            </div>
-          }
-
+          
           <p class="message-text">{{ msg.content }}</p>
 
           @if (msg.role === "assistant" && msg.piiMasked) {
@@ -43,11 +36,12 @@
 
           @if (msg.role === "assistant" && msg.citations?.length) {
             <div class="citation-chips" role="list" aria-label="Sources">
-              @for (cit of msg.citations; track cit?.id ?? i; let i = $index) {
+              @for (cit of msg.citations; track cit.id; let i = $index) {
                 <button
                   type="button"
                   class="citation-chip"
                   role="listitem"
+                  [class.active]="selectedCitation()?.id === cit.id"
                   (click)="openCitation(cit)"
                 >
                   <span class="chip-index">[{{ i + 1 }}]</span>
@@ -83,17 +77,22 @@
           </button>
         </div>
 
-        @if (cit?.section) {
-          <p class="drawer-section">Section: {{ cit?.section }}</p>
+        @if (cit.section) {
+          <p class="drawer-section">Section: {{ cit.section }}</p>
         }
 
         @if (cit.snippet) {
           <blockquote class="drawer-snippet">{{ cit.snippet }}</blockquote>
         }
 
-        @if (cit.sourceUrl) {
-          <a [href]="cit.sourceUrl" target="_blank" rel="noopener noreferrer">
-            Open source document
+        @if (selectedCitationUrl(); as docUrl) {
+          <a
+            class="open-doc-link"
+            [href]="docUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open source document ↗
           </a>
         }
       </aside>
