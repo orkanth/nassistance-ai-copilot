@@ -1,145 +1,94 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-
-export interface TransactionItem {
-  id: string;
-  date: string;
-  description: string;
-  account: 'Current Account' | 'Savings Account';
-  category: 'Groceries' | 'Transport' | 'Subscriptions' | 'Utilities' | 'Income' | 'Dining';
-  amount: number;
-}
+import {
+  Component,
+  OnInit,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { isPlatformBrowser } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { ActivatedRoute } from "@angular/router";
+import {
+  BankingApiService,
+  BankAccount,
+  BankTransaction,
+} from "../../core/services/banking-api.service";
 
 @Component({
-  selector: 'app-transactions',
+  selector: "app-transactions",
   standalone: true,
-  imports: [FormsModule],
-  templateUrl: './transactions.component.html',
+  imports: [CommonModule, FormsModule],
+  templateUrl: "./transactions.component.html",
   styleUrl: './transactions.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TransactionsComponent {
-  private readonly router = inject(Router);
+export class TransactionsComponent implements OnInit {
+  private readonly bankingApi = inject(BankingApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly platformId = inject(PLATFORM_ID);
 
-  readonly allTransactions = signal<TransactionItem[]>([
-    {
-      id: 'tx-101',
-      date: '21 Dec 2026',
-      description: 'Pick n Pay',
-      account: 'Current Account',
-      category: 'Groceries',
-      amount: -450,
-    },
-    {
-      id: 'tx-102',
-      date: '20 Dec 2026',
-      description: 'Uber',
-      account: 'Current Account',
-      category: 'Transport',
-      amount: -120,
-    },
-    {
-      id: 'tx-103',
-      date: '19 Dec 2026',
-      description: 'Netflix',
-      account: 'Current Account',
-      category: 'Subscriptions',
-      amount: -199,
-    },
-    {
-      id: 'tx-104',
-      date: '18 Dec 2026',
-      description: 'Eskom',
-      account: 'Current Account',
-      category: 'Utilities',
-      amount: -1250,
-    },
-    {
-      id: 'tx-105',
-      date: '17 Dec 2026',
-      description: 'Salary Deposit',
-      account: 'Current Account',
-      category: 'Income',
-      amount: 25000,
-    },
-    {
-      id: 'tx-106',
-      date: '15 Dec 2026',
-      description: 'Interest Payout',
-      account: 'Savings Account',
-      category: 'Income',
-      amount: 145.5,
-    },
-    {
-      id: 'tx-107',
-      date: '12 Dec 2026',
-      description: 'Woolworths Food',
-      account: 'Current Account',
-      category: 'Groceries',
-      amount: -680.25,
-    },
-    {
-      id: 'tx-108',
-      date: '10 Dec 2026',
-      description: 'Nando’s Midrand',
-      account: 'Current Account',
-      category: 'Dining',
-      amount: -245,
-    },
-  ]);
-
-  readonly searchQuery = signal('');
-  readonly selectedAccount = signal('All Accounts');
-  readonly selectedCategory = signal('All Categories');
-
-  readonly accounts = ['All Accounts', 'Current Account', 'Savings Account'];
-  readonly categories = [
-    'All Categories',
-    'Groceries',
-    'Transport',
-    'Subscriptions',
-    'Utilities',
-    'Dining',
-    'Income',
-  ];
+  readonly accounts = signal<BankAccount[]>([]);
+  readonly transactions = signal<BankTransaction[]>([]);
+  readonly dataSource = signal<"sandbox" | "mock">("mock");
+  readonly selectedAccountId = signal<string>("");
+  readonly searchTerm = signal<string>("");
+  readonly isLoading = signal<boolean>(false);
+  readonly error = signal<string | null>(null);
 
   readonly filteredTransactions = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    const account = this.selectedAccount();
-    const category = this.selectedCategory();
+    const term = this.searchTerm().trim().toLowerCase();
+    const items = this.transactions();
+    if (!term) return items;
 
-    return this.allTransactions().filter((tx) => {
-      const matchesAccount = account === 'All Accounts' || tx.account === account;
-      const matchesCategory = category === 'All Categories' || tx.category === category;
-      const matchesQuery =
-        !q ||
-        tx.description.toLowerCase().includes(q) ||
-        tx.category.toLowerCase().includes(q) ||
-        tx.account.toLowerCase().includes(q);
-      return matchesAccount && matchesCategory && matchesQuery;
-    });
+    return items.filter(
+      (t) =>
+        t.description.toLowerCase().includes(term) ||
+        (t.category ?? "").toLowerCase().includes(term) ||
+        t.transactionType.toLowerCase().includes(term),
+    );
   });
 
-  readonly totalOutflow = computed(() =>
-    this.filteredTransactions()
-      .filter((tx) => tx.amount < 0)
-      .reduce((sum, tx) => sum + Math.abs(tx.amount), 0)
-  );
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
 
-  summarizeWithAi(): void {
-    const cat = this.selectedCategory();
-    const acc = this.selectedAccount();
-    const prompt = `Summarize my ${cat === 'All Categories' ? '' : cat + ' '}transactions in ${acc} (synthetic demo data).`;
-    void this.router.navigate(['/ai-assistant'], { queryParams: { q: prompt } });
+    this.loadAccounts();
+
+    this.route.queryParamMap.subscribe((params) => {
+      const accountId = params.get("accountId") ?? "";
+      this.selectedAccountId.set(accountId);
+      this.loadTransactions(accountId || undefined);
+    });
   }
 
-  formatZar(amount: number): string {
-    const sign = amount < 0 ? '-R ' : '+R ';
-    return `${sign}${Math.abs(amount).toFixed(2)}`;
+  private loadAccounts(): void {
+    this.bankingApi.getAccounts().subscribe({
+      next: (res) => this.accounts.set(res.data),
+      error: () => this.accounts.set([]),
+    });
   }
 
-  categoryClass(category: TransactionItem['category']): string {
-    return category.toLowerCase();
+  loadTransactions(accountId?: string): void {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    this.bankingApi.getTransactions(accountId).subscribe({
+      next: (res) => {
+        this.transactions.set(res.data);
+        this.dataSource.set(res.source);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        this.error.set(err?.message ?? "Failed to load transactions.");
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  onAccountChange(accountId: string): void {
+    this.selectedAccountId.set(accountId);
+    this.loadTransactions(accountId || undefined);
   }
 }

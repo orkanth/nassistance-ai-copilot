@@ -4,11 +4,11 @@ import { Router } from '@angular/router';
 export interface BankAccount {
   id: string;
   name: string;
-  type: 'Current' | 'Savings';
+  type: 'Current' | 'Savings' | 'Credit';
   maskedNumber: string;
   balance: number;
   interestRate: string;
-  status: 'Active';
+  status: 'Active' | 'Frozen';
 }
 
 @Component({
@@ -40,10 +40,18 @@ export class AccountsComponent {
       interestRate: '5.40% p.a.',
       status: 'Active',
     },
+    {
+      id: 'acc-credit',
+      name: 'Credit Card',
+      type: 'Credit',
+      maskedNumber: '•••• 9024',
+      balance: 4250,
+      interestRate: '18.50% p.a.',
+      status: 'Active',
+    },
   ]);
 
   readonly selectedAccountId = signal<string>('acc-current');
-  readonly actionNotice = signal<string | null>(null);
 
   readonly selectedAccount = computed(
     () => this.accounts().find((a) => a.id === this.selectedAccountId()) ?? this.accounts()[0]
@@ -54,26 +62,55 @@ export class AccountsComponent {
   );
 
   readonly accountTypesSummary = computed(() =>
-    this.accounts()
-      .map((a) => a.type)
-      .join(', ')
+    [...new Set(this.accounts().map((a) => a.type))].join(', ')
   );
+
+  readonly selectedSharePercent = computed(() => {
+    const total = this.totalBalance();
+    const acc = this.selectedAccount();
+    if (!total || !acc) return 0;
+    return Math.round((acc.balance / total) * 100);
+  });
 
   selectAccount(id: string): void {
     this.selectedAccountId.set(id);
-    this.actionNotice.set(null);
   }
 
   triggerQuickAction(action: 'Transfer Funds' | 'Pay a Bill' | 'Account Statement'): void {
     const acc = this.selectedAccount();
-    this.actionNotice.set(
-      `${action} preview for ${acc?.name} (${acc?.maskedNumber}) — read-only sandbox demo.`
-    );
+    if (!acc) return;
+
+    if (action === 'Account Statement') {
+      void this.router.navigate(['/transactions'], {
+        queryParams: { account: acc.id },
+      });
+      return;
+    }
+
+    const prompt =
+      action === 'Transfer Funds'
+        ? `Prepare a transfer from my ${acc.name} (${acc.maskedNumber}).`
+        : `Help me pay a bill from my ${acc.name} (${acc.maskedNumber}).`;
+
+    void this.router.navigate(['/ai-assistant'], {
+      queryParams: { q: prompt },
+    });
   }
 
   askAiAboutAccounts(): void {
     const prompt = `Review my synthetic accounts (Total: R ${this.totalBalance().toFixed(2)}, ${this.accountTypesSummary()}) and suggest how to optimize balances.`;
     void this.router.navigate(['/ai-assistant'], { queryParams: { q: prompt } });
+  }
+
+  getAccountIcon(type: BankAccount['type']): string {
+    switch (type) {
+      case 'Current':
+        return '🏦';
+      case 'Savings':
+        return '🐷';
+      case 'Credit':
+        return '💳';
+    }
   }
 
   formatZar(amount: number): string {

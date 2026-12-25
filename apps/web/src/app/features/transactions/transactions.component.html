@@ -1,81 +1,74 @@
-<section class="tx-page">
-  <header class="page-header">
+<div class="tx-page">
+  <div class="tx-header">
     <div>
-      <h1>Transactions</h1>
-      <p>View, filter, and analyse your synthetic account transactions.</p>
+      <h1 class="tx-title">Transactions</h1>
+      <p class="tx-subtitle">View and filter recent account activity</p>
     </div>
-
-    <button type="button" class="ai-summary-btn" (click)="summarizeWithAi()">
-      Summarize with AI
-    </button>
-  </header>
-
-  <div class="filters-bar">
-    <select
-      aria-label="Filter by account"
-      [ngModel]="selectedAccount()"
-      (ngModelChange)="selectedAccount.set($event)"
+    <span
+      class="tx-badge"
+      [ngClass]="dataSource() === 'sandbox' ? 'tx-badge-sandbox' : 'tx-badge-mock'"
     >
-      @for (acc of accounts; track acc) {
-        <option [value]="acc">{{ acc }}</option>
-      }
-    </select>
+      Source: {{ dataSource() }}
+    </span>
+  </div>
 
+  <div class="tx-filters">
     <select
-      aria-label="Filter by category"
-      [ngModel]="selectedCategory()"
-      (ngModelChange)="selectedCategory.set($event)"
+      class="tx-select"
+      [ngModel]="selectedAccountId()"
+      (ngModelChange)="onAccountChange($event)"
     >
-      @for (cat of categories; track cat) {
-        <option [value]="cat">{{ cat }}</option>
+      <option value="">All Accounts</option>
+      @for (acc of accounts(); track acc.accountId) {
+        <option [value]="acc.accountId">
+          {{ acc.referenceName }} ({{ acc.accountNumber }})
+        </option>
       }
     </select>
 
     <input
-      type="search"
-      placeholder="Search transactions..."
-      [ngModel]="searchQuery()"
-      (ngModelChange)="searchQuery.set($event)"
-      class="search-input"
+      type="text"
+      class="tx-input"
+      placeholder="Search description or category..."
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
     />
+  </div>
 
-    <div class="summary-pill">
-      Outflow: <strong>R {{ totalOutflow().toFixed(2) }}</strong>
+  @if (isLoading()) {
+    <div class="tx-state">Loading transactions...</div>
+  } @else if (error()) {
+    <div class="tx-error">{{ error() }}</div>
+  } @else if (filteredTransactions().length === 0) {
+    <div class="tx-state">No transactions found.</div>
+  } @else {
+    <div class="tx-table-wrap">
+      <table class="tx-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th class="tx-right">Amount</th>
+            <th class="tx-right">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tx of filteredTransactions(); track $index) {
+            <tr>
+              <td class="tx-muted">{{ tx.postingDate }}</td>
+              <td class="tx-desc">{{ tx.description }}</td>
+              <td class="tx-muted">{{ tx.category || tx.transactionType }}</td>
+              <td class="tx-right" [ngClass]="tx.type === 'CREDIT' ? 'tx-credit' : 'tx-debit'">
+                {{ tx.type === 'CREDIT' ? '+' : '-' }} R {{ tx.amount | number: '1.2-2' }}
+              </td>
+              <td class="tx-right tx-muted">
+                R {{ tx.runningBalance | number: '1.2-2' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
-  </div>
-
-  <div class="table-card">
-    <table class="tx-table">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Description</th>
-          <th>Account</th>
-          <th>Category</th>
-          <th class="text-right">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (tx of filteredTransactions(); track tx.id) {
-          <tr>
-            <td class="muted">{{ tx.date }}</td>
-            <td class="desc">{{ tx.description }}</td>
-            <td class="muted">{{ tx.account }}</td>
-            <td>
-              <span class="cat-badge" [class]="categoryClass(tx.category)">
-                {{ tx.category }}
-              </span>
-            </td>
-            <td class="text-right amount" [class.credit]="tx.amount > 0">
-              {{ formatZar(tx.amount) }}
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="empty-state">No transactions match your current filters.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</section>
+  }
+</div>

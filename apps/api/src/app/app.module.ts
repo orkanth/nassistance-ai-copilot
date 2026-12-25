@@ -5,6 +5,8 @@ import { AppService } from './app.service';
 import { AiModule } from './ai/ai.module';
 import { BlobDocumentService } from './blob-document/blob-document.service';
 import { KnowledgeDocumentsController } from './knowledge-documents/knowledge-documents.controller';
+import { BankingController } from './banking/banking.controller';
+import { BankingService } from './banking/banking.service';
  
 @Module({
   imports: [
@@ -15,7 +17,7 @@ import { KnowledgeDocumentsController } from './knowledge-documents/knowledge-do
     AiModule,
   ],
 
-  controllers: [AppController, KnowledgeDocumentsController],
-  providers: [AppService, BlobDocumentService],
+  controllers: [AppController, KnowledgeDocumentsController, BankingController],
+  providers: [AppService, BlobDocumentService, BankingService],
 })
 export class AppModule {}

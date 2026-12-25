@@ -10,12 +10,6 @@
     </button>
   </header>
 
-  @if (actionNotice()) {
-    <div class="notice-banner" role="status">
-      {{ actionNotice() }}
-    </div>
-  }
-
   <div class="accounts-grid">
     <div class="accounts-list">
       @for (acc of accounts(); track acc.id) {
@@ -27,7 +21,7 @@
         >
           <div class="account-top">
             <div class="account-icon" aria-hidden="true">
-              {{ acc.type === 'Current' ? '🏦' : '🐷' }}
+              {{ getAccountIcon(acc.type) }}
             </div>
             <div class="account-meta">
               <div class="account-name">{{ acc.name }}</div>
@@ -60,11 +54,20 @@
             <dt>Account Types</dt>
             <dd>{{ accountTypesSummary() }}</dd>
           </div>
+          @if (selectedAccount(); as acc) {
+            <div>
+              <dt>Selected</dt>
+              <dd>{{ acc.name }} ({{ selectedSharePercent() }}%)</dd>
+            </div>
+          }
         </dl>
       </article>
 
       <article class="card">
         <h2>Quick Actions</h2>
+        <p class="quick-subtitle">
+          For {{ selectedAccount()?.name }} ({{ selectedAccount()?.maskedNumber }})
+        </p>
         <div class="actions-stack">
           <button type="button" class="action-btn" (click)="triggerQuickAction('Transfer Funds')">
             Transfer Funds
@@ -73,7 +76,7 @@
             Pay a Bill
           </button>
           <button type="button" class="action-btn" (click)="triggerQuickAction('Account Statement')">
-            Account Statement
+            View Statement
           </button>
         </div>
       </article>
